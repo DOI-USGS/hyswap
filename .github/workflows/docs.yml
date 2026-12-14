@@ -6,6 +6,11 @@ on:
   push:
   pull_request:
 
+# Default to read-only. Only the `deploy` job below raises this to
+# `contents: write`, so the dependency install in `docs` cannot push.
+permissions:
+  contents: read
+
 jobs:
   docs:
     runs-on: ubuntu-latest
@@ -34,19 +39,37 @@ jobs:
         export API_USGS_PAT
         (cd docs && make docs)
         (cd docs && make html)
-    - name: Debug
-      run: |
-        echo $REF
-        echo $EVENT_NAME
-        echo ${{ github.event_name == 'push' }}
-        echo ${{ github.ref == 'refs/heads/main' }}
-        echo ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    - name: Upload built docs
+      # Only needed when the deploy job will run, so PR builds store nothing.
+      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      uses: actions/upload-artifact@v4  # TODO: pin to the release commit SHA
+      with:
+        name: docs-html
+        path: docs/build/html
+        retention-days: 1
+
+  deploy:
+    needs: docs
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+
+    # The only job that writes to the repository (the gh-pages branch).
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@eef61447b9ff4aafe5dcd4e0bbf5d482be7e7871
+      with:
+        persist-credentials: false
+    - name: Download built docs
+      uses: actions/download-artifact@v4  # TODO: pin to the release commit SHA
+      with:
+        name: docs-html
+        path: docs/build/html
     - name: Deploy to GitHub Pages
       uses: JamesIves/github-pages-deploy-action@881db5376404c5c8d621010bcbec0310b58d5e29
-      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EVENT_NAME: ${{ github.event_name }}
-          REF: ${{ github.ref }}
           BRANCH: gh-pages
           FOLDER: docs/build/html

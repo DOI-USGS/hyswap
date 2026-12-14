@@ -6,6 +6,11 @@ on:
   push:
   pull_request:
 
+# Lint and test only; the job needs no write scope. `contents: read` is the
+# minimum actions/checkout requires to clone the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
 
@@ -18,6 +23,9 @@ jobs:
 
     steps:
     - uses: actions/checkout@eef61447b9ff4aafe5dcd4e0bbf5d482be7e7871
+      with:
+        # Keep GITHUB_TOKEN out of .git/config for the rest of the job.
+        persist-credentials: false
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3
       with:
