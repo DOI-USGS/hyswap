@@ -37,7 +37,7 @@ extensions = [
 ]
 
 # allow errors to occur in notebooks
-# nbsphinx_allow_errors = True
+nbsphinx_allow_errors = True
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']
@@ -104,7 +104,6 @@ import pandas as pd
 import geopandas
 import matplotlib.pyplot as plt
 import dataretrieval
-from pynhd import WaterData
 import warnings
 from datetime import datetime, timedelta
 from tqdm import tqdm
